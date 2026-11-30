@@ -27,10 +27,16 @@ jobs:
           channel: 'stable'
           cache: true
 
+      - name: Ensure Android Native Scaffold
+        run: |
+          cp android/app/src/main/AndroidManifest.xml /tmp/AndroidManifest.xml.bak
+          flutter create --org com.astroziva.app --project-name astroziva_app --platforms=android .
+          cp /tmp/AndroidManifest.xml.bak android/app/src/main/AndroidManifest.xml
+
       - name: Fetch Flutter Dependencies
         run: flutter pub get
 
-      - name: Build Release APK (Direct Phone Installation)
+      - name: Build Release APK
         run: flutter build apk --release
 
       - name: Build Release App Bundle (Google Play Store AAB)
