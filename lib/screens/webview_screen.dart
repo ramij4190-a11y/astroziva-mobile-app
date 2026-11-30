@@ -2,7 +2,6 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
-import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../config/app_config.dart';
 import 'offline_screen.dart';
@@ -21,16 +20,12 @@ class _WebViewScreenState extends State<WebViewScreen> {
   double _loadingProgress = 0.0;
   bool _isLoading = true;
   bool _isOffline = false;
-
-  late StreamSubscription<List<ConnectivityResult>> _connectivitySubscription;
   DateTime? _lastBackPressTime;
 
   @override
   void initState() {
     super.initState();
     _initPullToRefresh();
-    _checkInitialConnectivity();
-    _listenToConnectivity();
   }
 
   void _initPullToRefresh() {
@@ -51,32 +46,6 @@ class _WebViewScreenState extends State<WebViewScreen> {
               }
             },
           );
-  }
-
-  void _checkInitialConnectivity() async {
-    final connectivityResult = await Connectivity().checkConnectivity();
-    if (connectivityResult.contains(ConnectivityResult.none)) {
-      setState(() => _isOffline = true);
-    }
-  }
-
-  void _listenToConnectivity() {
-    _connectivitySubscription = Connectivity().onConnectivityChanged.listen((results) {
-      if (results.contains(ConnectivityResult.none)) {
-        setState(() => _isOffline = true);
-      } else {
-        if (_isOffline) {
-          setState(() => _isOffline = false);
-          _webViewController?.reload();
-        }
-      }
-    });
-  }
-
-  @override
-  void dispose() {
-    _connectivitySubscription.cancel();
-    super.dispose();
   }
 
   // Handle Android Native Back Button (WebView History vs Exit)
@@ -126,7 +95,6 @@ class _WebViewScreenState extends State<WebViewScreen> {
     if (scheme == 'intent') {
       try {
         final intentUrl = uri.toString();
-        // Extract real scheme from intent string (e.g. scheme=upi or scheme=https)
         if (intentUrl.contains('scheme=upi')) {
           final upiIndex = intentUrl.indexOf('intent://');
           final endIdx = intentUrl.indexOf('#Intent');
@@ -192,12 +160,9 @@ class _WebViewScreenState extends State<WebViewScreen> {
   Widget build(BuildContext context) {
     if (_isOffline) {
       return OfflineScreen(
-        onRetry: () async {
-          final results = await Connectivity().checkConnectivity();
-          if (!results.contains(ConnectivityResult.none)) {
-            setState(() => _isOffline = false);
-            _webViewController?.reload();
-          }
+        onRetry: () {
+          setState(() => _isOffline = false);
+          _webViewController?.reload();
         },
       );
     }
@@ -248,6 +213,7 @@ class _WebViewScreenState extends State<WebViewScreen> {
                 onLoadStop: (controller, url) {
                   setState(() {
                     _isLoading = false;
+                    _isOffline = false;
                   });
                   _pullToRefreshController?.endRefreshing();
                 },
@@ -263,7 +229,7 @@ class _WebViewScreenState extends State<WebViewScreen> {
 
                   final handledExternally = await _handleExternalNavigation(uri);
                   if (handledExternally) {
-                    return NavigationActionPolicy.CANCEL; // Prevent webview from navigating to non-http uri
+                    return NavigationActionPolicy.CANCEL;
                   }
 
                   return NavigationActionPolicy.ALLOW;

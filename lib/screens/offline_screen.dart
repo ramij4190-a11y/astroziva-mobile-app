@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../config/app_config.dart';
 
 class OfflineScreen extends StatelessWidget {
@@ -20,35 +19,35 @@ class OfflineScreen extends StatelessWidget {
               children: [
                 // Offline Icon Emblem
                 Container(
-                  width: 90,
-                  height: 90,
+                  width: 86,
+                  height: 86,
                   decoration: BoxDecoration(
                     color: const Color(0xFFFEF3C7),
                     shape: BoxShape.circle,
                     boxShadow: [
                       BoxShadow(
                         color: Colors.amber.withOpacity(0.2),
-                        blurRadius: 18,
-                        offset: const Offset(0, 6),
+                        blurRadius: 16,
+                        offset: const Offset(0, 5),
                       ),
                     ],
                   ),
                   child: const Center(
                     child: Icon(
                       Icons.wifi_off_rounded,
-                      size: 44,
+                      size: 42,
                       color: Color(0xFFD97706),
                     ),
                   ),
                 ),
 
-                const SizedBox(height: 24),
+                const SizedBox(height: 22),
 
-                Text(
+                const Text(
                   'No Internet Connection',
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.outfit(
-                    fontSize: 22,
+                  style: TextStyle(
+                    fontSize: 20,
                     fontWeight: FontWeight.w800,
                     color: AppConfig.darkText,
                   ),
@@ -56,37 +55,36 @@ class OfflineScreen extends StatelessWidget {
 
                 const SizedBox(height: 10),
 
-                Text(
-                  'Please check your mobile data or Wi-Fi connection and try again to access sacred pujas and consultations.',
+                const Text(
+                  'Please check your mobile data or Wi-Fi connection and tap below to retry.',
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.outfit(
+                  style: TextStyle(
                     fontSize: 14,
-                    color: const Color(0xFF64748B),
-                    height: 1.45,
+                    color: Color(0xFF64748B),
+                    height: 1.4,
                   ),
                 ),
 
-                const SizedBox(height: 32),
+                const SizedBox(height: 28),
 
                 // Retry Button
                 SizedBox(
                   width: double.infinity,
-                  height: 52,
+                  height: 50,
                   child: ElevatedButton.icon(
                     onPressed: onRetry,
                     icon: const Icon(Icons.refresh_rounded, color: Colors.white),
-                    label: Text(
+                    label: const Text(
                       'Retry Connection',
-                      style: GoogleFonts.outfit(
-                        fontSize: 16,
+                      style: TextStyle(
+                        fontSize: 15,
                         fontWeight: FontWeight.w700,
                         color: Colors.white,
                       ),
                     ),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppConfig.primaryColor,
-                      elevation: 3,
-                      shadowColor: AppConfig.primaryColor.withOpacity(0.4),
+                      elevation: 2,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),

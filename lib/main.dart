@@ -2,7 +2,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'config/app_config.dart';
 import 'screens/splash_screen.dart';
 
@@ -51,7 +50,6 @@ class AstroZivaApp extends StatelessWidget {
           primary: AppConfig.primaryColor,
           secondary: AppConfig.accentGold,
         ),
-        textTheme: GoogleFonts.outfitTextTheme(Theme.of(context).textTheme),
         appBarTheme: const AppBarTheme(
           elevation: 0,
           backgroundColor: Colors.white,
