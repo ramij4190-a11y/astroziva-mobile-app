@@ -253,8 +253,7 @@ class _WebViewScreenState extends State<WebViewScreen> {
                 },
                 onReceivedError: (controller, request, error) {
                   _pullToRefreshController?.endRefreshing();
-                  if (error.type == WebResourceErrorType.CANNOT_CONNECT_TO_HOST ||
-                      error.type == WebResourceErrorType.NOT_CONNECTED_TO_INTERNET) {
+                  if (request.isForMainFrame ?? true) {
                     setState(() => _isOffline = true);
                   }
                 },

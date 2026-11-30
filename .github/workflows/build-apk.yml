@@ -76,28 +76,46 @@ jobs:
               f.write(content)
           "
 
-      - name: Configure minSdkVersion 21
+      - name: Configure Gradle Settings & Signing
         run: |
-          sed -i 's/minSdkVersion flutter.minSdkVersion/minSdkVersion 21/g' android/app/build.gradle || true
-          sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 21/g' android/app/build.gradle || true
+          python3 -c "
+          gradle_path = 'android/app/build.gradle'
+          with open(gradle_path, 'r') as f:
+              g = f.read()
+
+          # Set minSdkVersion to 21
+          g = g.replace('minSdkVersion flutter.minSdkVersion', 'minSdkVersion 21')
+          g = g.replace('minSdk = flutter.minSdkVersion', 'minSdk = 21')
+
+          # Enable debug signing for release build so an installable APK is produced
+          if 'signingConfigs.debug' not in g and 'release {' in g:
+              g = g.replace('release {', 'release {\n            signingConfig signingConfigs.debug')
+          elif 'signingConfig = signingConfigs.debug' not in g and 'release {' in g:
+              g = g.replace('release {', 'release {\n            signingConfig = signingConfigs.debug')
+
+          with open(gradle_path, 'w') as f:
+              f.write(g)
+          "
 
       - name: Fetch Flutter Dependencies
         run: flutter pub get
 
       - name: Build Release APK
-        run: flutter build apk --release
+        run: |
+          flutter build apk --release --no-tree-shake-icons -v > build_output.log 2>&1 || (echo "=== BUILD LOG DUMP ON FAILURE ===" && tail -n 250 build_output.log && exit 1)
 
       - name: Build Release App Bundle (Google Play Store AAB)
-        run: flutter build appbundle --release
+        run: |
+          flutter build appbundle --release --no-tree-shake-icons
 
       - name: Upload Release APK
         uses: actions/upload-artifact@v4
         with:
           name: astroziva-release-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: build/app/outputs/flutter-apk/*.apk
 
       - name: Upload Release App Bundle (AAB)
         uses: actions/upload-artifact@v4
         with:
           name: astroziva-release-aab
-          path: build/app/outputs/bundle/release/app-release.aab
+          path: build/app/outputs/bundle/release/*.aab
