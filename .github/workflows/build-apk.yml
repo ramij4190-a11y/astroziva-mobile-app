@@ -15,9 +15,9 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Setup Java (JDK 17)
-        uses: actions/setup-java@v3
+        uses: actions/setup-java@v4
         with:
-          distribution: 'zulu'
+          distribution: 'temurin'
           java-version: '17'
 
       - name: Setup Flutter SDK
@@ -27,11 +27,59 @@ jobs:
           channel: 'stable'
           cache: true
 
-      - name: Ensure Android Native Scaffold
+      - name: Scaffold Official Android Native Project
         run: |
-          cp android/app/src/main/AndroidManifest.xml /tmp/AndroidManifest.xml.bak
+          rm -rf android
           flutter create --org com.astroziva.app --project-name astroziva_app --platforms=android .
-          cp /tmp/AndroidManifest.xml.bak android/app/src/main/AndroidManifest.xml
+
+      - name: Configure Android Permissions & UPI Schemes
+        run: |
+          python3 -c "
+          manifest_path = 'android/app/src/main/AndroidManifest.xml'
+          with open(manifest_path, 'r') as f:
+              content = f.read()
+
+          permissions = '''
+              <uses-permission android:name=\"android.permission.INTERNET\"/>
+              <uses-permission android:name=\"android.permission.ACCESS_NETWORK_STATE\"/>
+              <uses-permission android:name=\"android.permission.CAMERA\"/>
+              <uses-permission android:name=\"android.permission.READ_EXTERNAL_STORAGE\" android:maxSdkVersion=\"32\"/>
+              <uses-permission android:name=\"android.permission.READ_MEDIA_IMAGES\"/>
+              <uses-permission android:name=\"android.permission.VIBRATE\"/>
+
+              <queries>
+                  <intent>
+                      <action android:name=\"android.intent.action.VIEW\" />
+                      <data android:scheme=\"upi\" />
+                  </intent>
+                  <package android:name=\"com.google.android.apps.nbu.paisa.user\" />
+                  <package android:name=\"com.phonepe.app\" />
+                  <package android:name=\"net.one97.paytm\" />
+                  <package android:name=\"in.org.npci.upiapp\" />
+                  <package android:name=\"com.whatsapp\" />
+                  <package android:name=\"com.whatsapp.w4b\" />
+                  <intent>
+                      <action android:name=\"android.intent.action.VIEW\" />
+                      <data android:scheme=\"https\" />
+                  </intent>
+                  <intent>
+                      <action android:name=\"android.intent.action.DIAL\" />
+                      <data android:scheme=\"tel\" />
+                  </intent>
+              </queries>
+          '''
+          
+          if '<application' in content:
+              content = content.replace('<application', permissions + '\n    <application android:usesCleartextTraffic=\"true\" ')
+
+          with open(manifest_path, 'w') as f:
+              f.write(content)
+          "
+
+      - name: Configure minSdkVersion 21
+        run: |
+          sed -i 's/minSdkVersion flutter.minSdkVersion/minSdkVersion 21/g' android/app/build.gradle || true
+          sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 21/g' android/app/build.gradle || true
 
       - name: Fetch Flutter Dependencies
         run: flutter pub get
