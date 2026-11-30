@@ -1,0 +1,33 @@
+name: astroziva_app
+description: "AstroZiva™ - Sacred Vedic Pujas & Online Astrologer Consultation Mobile App"
+publish_to: "none"
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # High-performance in-app webview with full JavaScript, Camera, and Cookie support
+  flutter_inappwebview: ^6.0.0
+  # Deep-linking launcher for PhonePe, Google Pay, Paytm, WhatsApp, and phone dialer
+  url_launcher: ^6.3.0
+  # Network connectivity detector for instant offline detection
+  connectivity_plus: ^6.0.3
+  # Elegant loaders and animations
+  flutter_spinkit: ^5.2.1
+  # Google Fonts for spiritual typography
+  google_fonts: ^6.2.1
+  # Shared preferences for saving user preferences locally
+  shared_preferences: ^2.2.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/

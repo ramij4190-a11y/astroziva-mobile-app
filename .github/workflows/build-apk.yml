@@ -1,0 +1,49 @@
+name: Build AstroZiva Release APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build Android APK & Play Store Bundle
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java (JDK 17)
+        uses: actions/setup-java@v3
+        with:
+          distribution: 'zulu'
+          java-version: '17'
+
+      - name: Setup Flutter SDK
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.19.6'
+          channel: 'stable'
+          cache: true
+
+      - name: Fetch Flutter Dependencies
+        run: flutter pub get
+
+      - name: Build Release APK (Direct Phone Installation)
+        run: flutter build apk --release
+
+      - name: Build Release App Bundle (Google Play Store AAB)
+        run: flutter build appbundle --release
+
+      - name: Upload Release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: astroziva-release-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Upload Release App Bundle (AAB)
+        uses: actions/upload-artifact@v4
+        with:
+          name: astroziva-release-aab
+          path: build/app/outputs/bundle/release/app-release.aab
