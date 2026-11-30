@@ -76,25 +76,26 @@ jobs:
               f.write(content)
           "
 
-      - name: Configure Gradle Settings & Signing
+      - name: Configure Gradle Settings & JVM 17
         run: |
+          echo "flutter.minSdkVersion=21" >> android/local.properties
+          echo "flutter.targetSdkVersion=34" >> android/local.properties
+          echo "flutter.compileSdkVersion=34" >> android/local.properties
+          echo "android.useAndroidX=true" >> android/gradle.properties
+          echo "android.enableJetifier=true" >> android/gradle.properties
+
           python3 -c "
+          import re
           gradle_path = 'android/app/build.gradle'
           with open(gradle_path, 'r') as f:
-              g = f.read()
+              c = f.read()
 
-          # Set minSdkVersion to 21
-          g = g.replace('minSdkVersion flutter.minSdkVersion', 'minSdkVersion 21')
-          g = g.replace('minSdk = flutter.minSdkVersion', 'minSdk = 21')
-
-          # Enable debug signing for release build so an installable APK is produced
-          if 'signingConfigs.debug' not in g and 'release {' in g:
-              g = g.replace('release {', 'release {\n            signingConfig = signingConfigs.debug')
-          elif 'signingConfig = signingConfigs.debug' not in g and 'release {' in g:
-              g = g.replace('release {', 'release {\n            signingConfig = signingConfigs.debug')
+          c = re.sub(r'minSdk(Version)?\s*=?\s*flutter\.minSdkVersion', 'minSdkVersion 21', c)
+          c = c.replace('JavaVersion.VERSION_1_8', 'JavaVersion.VERSION_17')
+          c = c.replace(\"jvmTarget = '1.8'\", \"jvmTarget = '17'\")
 
           with open(gradle_path, 'w') as f:
-              f.write(g)
+              f.write(c)
           "
 
       - name: Fetch Flutter Dependencies
@@ -102,8 +103,7 @@ jobs:
 
       - name: Build Release APK
         run: |
-          set -o pipefail
-          flutter build apk --release --no-tree-shake-icons -v 2>&1 | tee build_output.log
+          flutter build apk --release --no-tree-shake-icons -v > build_output.log 2>&1
 
       - name: Build Release App Bundle (Google Play Store AAB)
         run: |
@@ -120,6 +120,16 @@ jobs:
         with:
           name: astroziva-release-aab
           path: build/app/outputs/bundle/release/*.aab
+
+      - name: Report Build Logs to GitHub Summary
+        if: always()
+        run: |
+          echo "## 📋 Build Log Report" >> $GITHUB_STEP_SUMMARY
+          if [ -f build_output.log ]; then
+            echo '```text' >> $GITHUB_STEP_SUMMARY
+            tail -n 120 build_output.log >> $GITHUB_STEP_SUMMARY
+            echo '```' >> $GITHUB_STEP_SUMMARY
+          fi
 
       - name: Upload Build Log on Failure
         if: failure()
