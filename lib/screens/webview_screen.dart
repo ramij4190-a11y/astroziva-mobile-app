@@ -16,9 +16,8 @@ class WebViewScreen extends StatefulWidget {
 class _WebViewScreenState extends State<WebViewScreen> {
   InAppWebViewController? _webViewController;
   PullToRefreshController? _pullToRefreshController;
+  final ValueNotifier<double> _progressNotifier = ValueNotifier<double>(0.0);
 
-  double _loadingProgress = 0.0;
-  bool _isLoading = true;
   bool _isOffline = false;
   DateTime? _lastBackPressTime;
 
@@ -26,6 +25,12 @@ class _WebViewScreenState extends State<WebViewScreen> {
   void initState() {
     super.initState();
     _initPullToRefresh();
+  }
+
+  @override
+  void dispose() {
+    _progressNotifier.dispose();
+    super.dispose();
   }
 
   void _initPullToRefresh() {
@@ -171,84 +176,94 @@ class _WebViewScreenState extends State<WebViewScreen> {
       onWillPop: _handleWillPop,
       child: Scaffold(
         backgroundColor: Colors.white,
+        resizeToAvoidBottomInset: true,
         body: SafeArea(
           child: Stack(
             children: [
-              // Core WebView Container
-              InAppWebView(
-                initialUrlRequest: URLRequest(url: WebUri(AppConfig.initialUrl)),
-                initialSettings: InAppWebViewSettings(
-                  useShouldOverrideUrlLoading: true,
-                  mediaPlaybackRequiresUserGesture: false,
-                  allowsInlineMediaPlayback: true,
-                  javaScriptEnabled: true,
-                  domStorageEnabled: true,
-                  databaseEnabled: true,
-                  supportZoom: false,
-                  useHybridComposition: true,
-                  transparentBackground: true,
-                  applicationNameForUserAgent: AppConfig.customUserAgentSuffix,
-                  cacheEnabled: true,
-                  safeBrowsingEnabled: true,
-                  preferredContentMode: UserPreferredContentMode.MOBILE,
-                ),
-                pullToRefreshController: _pullToRefreshController,
-                onWebViewCreated: (controller) {
-                  _webViewController = controller;
-                },
-                onLoadStart: (controller, url) {
-                  setState(() {
-                    _isLoading = true;
-                  });
-                },
-                onProgressChanged: (controller, progress) {
-                  setState(() {
-                    _loadingProgress = progress / 100;
+              // Core WebView Container wrapped in RepaintBoundary so progress/overlay repaints never touch platform view
+              RepaintBoundary(
+                child: InAppWebView(
+                  initialUrlRequest: URLRequest(url: WebUri(AppConfig.initialUrl)),
+                  initialSettings: InAppWebViewSettings(
+                    useShouldOverrideUrlLoading: true,
+                    mediaPlaybackRequiresUserGesture: false,
+                    allowsInlineMediaPlayback: true,
+                    javaScriptEnabled: true,
+                    domStorageEnabled: true,
+                    databaseEnabled: true,
+                    supportZoom: false,
+                    useHybridComposition: true,
+                    transparentBackground: false,
+                    overScrollMode: OverScrollMode.NEVER,
+                    scrollBarStyle: ScrollBarStyle.SCROLLBARS_INSIDE_OVERLAY,
+                    applicationNameForUserAgent: AppConfig.customUserAgentSuffix,
+                    cacheEnabled: true,
+                    safeBrowsingEnabled: true,
+                    preferredContentMode: UserPreferredContentMode.MOBILE,
+                  ),
+                  pullToRefreshController: _pullToRefreshController,
+                  onWebViewCreated: (controller) {
+                    _webViewController = controller;
+                  },
+                  onLoadStart: (controller, url) {
+                    _progressNotifier.value = 0.08;
+                  },
+                  onProgressChanged: (controller, progress) {
+                    final next = progress / 100.0;
+                    _progressNotifier.value = next;
                     if (progress == 100) {
-                      _isLoading = false;
                       _pullToRefreshController?.endRefreshing();
                     }
-                  });
-                },
-                onLoadStop: (controller, url) {
-                  setState(() {
-                    _isLoading = false;
-                    _isOffline = false;
-                  });
-                  _pullToRefreshController?.endRefreshing();
-                },
-                onReceivedError: (controller, request, error) {
-                  _pullToRefreshController?.endRefreshing();
-                  if (request.isForMainFrame ?? true) {
-                    setState(() => _isOffline = true);
-                  }
-                },
-                shouldOverrideUrlLoading: (controller, navigationAction) async {
-                  final uri = navigationAction.request.url;
-                  if (uri == null) return NavigationActionPolicy.ALLOW;
+                  },
+                  onLoadStop: (controller, url) {
+                    _progressNotifier.value = 1.0;
+                    if (_isOffline && mounted) {
+                      setState(() => _isOffline = false);
+                    }
+                    _pullToRefreshController?.endRefreshing();
+                  },
+                  onReceivedError: (controller, request, error) {
+                    _pullToRefreshController?.endRefreshing();
+                    if (request.isForMainFrame ?? true) {
+                      if (mounted) {
+                        setState(() => _isOffline = true);
+                      }
+                    }
+                  },
+                  shouldOverrideUrlLoading: (controller, navigationAction) async {
+                    final uri = navigationAction.request.url;
+                    if (uri == null) return NavigationActionPolicy.ALLOW;
 
-                  final handledExternally = await _handleExternalNavigation(uri);
-                  if (handledExternally) {
-                    return NavigationActionPolicy.CANCEL;
-                  }
+                    final handledExternally = await _handleExternalNavigation(uri);
+                    if (handledExternally) {
+                      return NavigationActionPolicy.CANCEL;
+                    }
 
-                  return NavigationActionPolicy.ALLOW;
-                },
+                    return NavigationActionPolicy.ALLOW;
+                  },
+                ),
               ),
 
-              // Elegant Top Loading Progress Bar
-              if (_isLoading && _loadingProgress < 1.0)
-                Positioned(
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  child: LinearProgressIndicator(
-                    value: _loadingProgress,
-                    backgroundColor: Colors.transparent,
-                    valueColor: const AlwaysStoppedAnimation<Color>(AppConfig.primaryColor),
-                    minHeight: 2.8,
-                  ),
-                ),
+              // Isolated Top Loading Progress Bar (never triggers full Scaffold/WebView rebuilds)
+              ValueListenableBuilder<double>(
+                valueListenable: _progressNotifier,
+                builder: (context, progress, _) {
+                  if (progress <= 0.0 || progress >= 1.0) {
+                    return const SizedBox.shrink();
+                  }
+                  return Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    child: LinearProgressIndicator(
+                      value: progress,
+                      backgroundColor: Colors.transparent,
+                      valueColor: const AlwaysStoppedAnimation<Color>(AppConfig.primaryColor),
+                      minHeight: 2.5,
+                    ),
+                  );
+                },
+              ),
             ],
           ),
         ),
