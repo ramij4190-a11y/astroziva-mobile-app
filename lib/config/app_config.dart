@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 class AppConfig {
   // Main Website URL that the WebView loads
-  static const String initialUrl = 'https://www.astroziva.com';
+  static const String initialUrl = 'https://www.astroziva.com/app/';
 
   // Fallback domain allowed for navigation
   static const String domain = 'astroziva.com';
