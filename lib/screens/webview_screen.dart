@@ -16,7 +16,6 @@ class WebViewScreen extends StatefulWidget {
 class _WebViewScreenState extends State<WebViewScreen> {
   InAppWebViewController? _webViewController;
   PullToRefreshController? _pullToRefreshController;
-  final ValueNotifier<double> _progressNotifier = ValueNotifier<double>(0.0);
 
   bool _isOffline = false;
   DateTime? _lastBackPressTime;
@@ -29,7 +28,6 @@ class _WebViewScreenState extends State<WebViewScreen> {
 
   @override
   void dispose() {
-    _progressNotifier.dispose();
     super.dispose();
   }
 
@@ -205,18 +203,12 @@ class _WebViewScreenState extends State<WebViewScreen> {
                   onWebViewCreated: (controller) {
                     _webViewController = controller;
                   },
-                  onLoadStart: (controller, url) {
-                    _progressNotifier.value = 0.08;
-                  },
                   onProgressChanged: (controller, progress) {
-                    final next = progress / 100.0;
-                    _progressNotifier.value = next;
                     if (progress == 100) {
                       _pullToRefreshController?.endRefreshing();
                     }
                   },
                   onLoadStop: (controller, url) {
-                    _progressNotifier.value = 1.0;
                     if (_isOffline && mounted) {
                       setState(() => _isOffline = false);
                     }
@@ -242,27 +234,6 @@ class _WebViewScreenState extends State<WebViewScreen> {
                     return NavigationActionPolicy.ALLOW;
                   },
                 ),
-              ),
-
-              // Isolated Top Loading Progress Bar (never triggers full Scaffold/WebView rebuilds)
-              ValueListenableBuilder<double>(
-                valueListenable: _progressNotifier,
-                builder: (context, progress, _) {
-                  if (progress <= 0.0 || progress >= 1.0) {
-                    return const SizedBox.shrink();
-                  }
-                  return Positioned(
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    child: LinearProgressIndicator(
-                      value: progress,
-                      backgroundColor: Colors.transparent,
-                      valueColor: const AlwaysStoppedAnimation<Color>(AppConfig.primaryColor),
-                      minHeight: 2.5,
-                    ),
-                  );
-                },
               ),
             ],
           ),
